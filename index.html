@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이관 메일 생성기 (시안)</title>
+<style>
+  :root{
+    --blue:#2563EB; --blue-d:#1D4ED8; --blue-100:#E8EFFD; --blue-50:#F4F8FF;
+    --ink:#101828; --ink-2:#344054; --gray:#667085; --gray-2:#98A2B3;
+    --line:#E7EAF0; --line-2:#EFF1F5; --bg:#F7F8FA; --paper:#fff;
+    --amber:#B54708; --amber-bg:#FEF0C7; --green:#067647; --green-bg:#DCFAE6;
+    --shadow:0 1px 3px rgba(16,24,40,.05),0 8px 28px -6px rgba(16,24,40,.08);
+    --sans:"IBM Plex Sans KR","맑은 고딕","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --blue:#5B8DEF; --blue-d:#3B74E8; --blue-100:#17233B; --blue-50:#111A2B;
+      --ink:#F0F3F8; --ink-2:#C4CCD8; --gray:#98A2B3; --gray-2:#6B7684;
+      --line:#242D3C; --line-2:#1C2431; --bg:#0B0F16; --paper:#141A24;
+      --amber:#FEC84B; --amber-bg:#3A2A0B; --green:#75E0A7; --green-bg:#0E2A1C;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 10px 30px -8px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.6;
+    -webkit-font-smoothing:antialiased;letter-spacing:-.01em;font-size:14.5px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  .topbar{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+  .topbar .wrap{display:flex;align-items:center;gap:16px;height:58px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;white-space:nowrap}
+  .brand .mk{width:26px;height:26px;border-radius:7px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .tag{font-size:11.5px;font-weight:600;color:var(--amber);background:var(--amber-bg);padding:2px 8px;border-radius:999px}
+  .tabs{display:flex;gap:2px;margin-left:auto}
+  .tabs button{appearance:none;border:none;background:none;font:inherit;font-size:14px;font-weight:500;color:var(--gray);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .tabs button.active{color:var(--blue);background:var(--blue-100)}
+  .panel{display:none;padding:24px 0 60px}
+  .panel.active{display:block}
+  .grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px 18px 16px;margin-bottom:16px}
+  .card h3{margin:0 0 4px;font-size:15px}
+  .card .sub{margin:0 0 14px;color:var(--gray);font-size:13px}
+  .step{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:700;align-items:center;justify-content:center;margin-right:6px;vertical-align:1px}
+  label.f{display:block;margin-bottom:10px}
+  label.f span{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+  input[type=text],input[type=date],input[type=number],select,textarea{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--blue-100);border-color:var(--blue)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .note{font-size:12.5px;color:var(--gray);background:var(--line-2);border-radius:9px;padding:8px 10px;margin-top:6px}
+  .stagegrp{font-size:12px;font-weight:700;color:var(--gray);margin:12px 0 6px;letter-spacing:.02em}
+  .stagegrp:first-child{margin-top:0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{appearance:none;font:inherit;font-size:13px;font-weight:500;border:1px solid var(--line);background:var(--paper);color:var(--ink-2);padding:6px 11px;border-radius:999px;cursor:pointer}
+  .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .chip.task:not(.on){border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+  .opt{margin-bottom:12px}
+  .opt > span{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg label,.checks label{display:inline-flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer;background:var(--paper)}
+  .seg input,.checks input{accent-color:var(--blue);margin:0}
+  .checks{display:flex;flex-direction:column;gap:6px}
+  .checks label{border-radius:9px}
+  .hidden{display:none !important}
+  .out{position:sticky;top:76px}
+  @media (max-width:900px){.out{position:static}}
+  .out .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .out .bar h3{margin:0;font-size:15px;margin-right:auto}
+  .btn{appearance:none;font:inherit;font-size:13px;font-weight:600;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;background:var(--blue);color:#fff}
+  .btn.sec{background:var(--line-2);color:var(--ink-2)}
+  .btn:active{transform:translateY(1px)}
+  .subj{font-weight:600;font-size:14px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:10px;background:var(--bg);word-break:break-all}
+  .body{white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.7;border:1px solid var(--line);border-radius:9px;padding:14px;background:var(--bg);max-height:68vh;overflow:auto}
+  @media (max-width:900px){.body{max-height:none}}
+  mark.ph{background:var(--amber-bg);color:var(--amber);border-radius:4px;padding:0 2px;font-weight:600}
+  .status{font-size:12.5px;padding:7px 10px;border-radius:9px;margin-bottom:10px}
+  .status.warn{background:var(--amber-bg);color:var(--amber)}
+  .status.ok{background:var(--green-bg);color:var(--green)}
+  .elapsed{display:inline-block;font-size:12.5px;font-weight:600;color:var(--blue);background:var(--blue-100);padding:3px 9px;border-radius:999px;margin-top:4px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+  h2.pt{font-size:22px;margin:0 0 6px;letter-spacing:-.02em}
+  p.lead{color:var(--gray);margin:0 0 18px;max-width:720px}
+  .tblwrap{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12.5px;color:var(--gray);background:var(--bg);font-weight:600}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .pill.new{background:var(--blue-100);color:var(--blue)}
+  .pill.old{background:var(--line-2);color:var(--gray)}
+  .pill.upd{background:var(--amber-bg);color:var(--amber)}
+  td .go{text-align:left;white-space:nowrap;appearance:none;border:none;background:none;font:inherit;color:var(--blue);font-weight:600;cursor:pointer;padding:0}
+  .jump{display:none}
+  @media (max-width:900px){.jump{display:block;position:fixed;right:16px;bottom:18px;z-index:30;box-shadow:var(--shadow)}}
+  @media (max-width:520px){.tag{display:none}.brand{font-size:14px;gap:8px}.tabs button{padding:6px 8px;font-size:13px}.topbar .wrap{gap:8px}}
+  footer{color:var(--gray);font-size:12.5px;padding:0 0 30px}
+  body.locked > *:not(#lockOverlay){filter:blur(9px);pointer-events:none;user-select:none}
+  #lockOverlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+    padding:20px;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+  #lockOverlay .lockcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);padding:32px 30px;max-width:340px;width:100%;text-align:center}
+  #lockOverlay .lockicon{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:20px;margin:0 auto 16px}
+  #lockOverlay h2{margin:0 0 8px;font-size:17px;font-weight:700;letter-spacing:-.02em}
+  #lockOverlay p{margin:0 0 20px;font-size:13px;color:var(--gray);line-height:1.6}
+  #lockOverlay input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:10px;
+    border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-family:inherit;
+    text-align:center;letter-spacing:.04em}
+  #lockOverlay input:focus{outline:none;border-color:var(--blue)}
+  #lockOverlay button{width:100%;margin-top:10px;background:var(--blue);color:#fff;border:none;
+    font-family:inherit;font-size:14px;font-weight:600;padding:11px;border-radius:10px;cursor:pointer}
+  #lockOverlay button:hover{background:var(--blue-d)}
+  #lockOverlay .lockerr{display:none;color:#DC2626;font-size:12.5px;margin-top:10px}
+</style>
+</head>
+<body class="locked">
+<body class="locked">
+<div id="lockOverlay">
+  <div class="lockcard">
+    <div class="lockicon">🔒</div>
+    <h2>팀 전용 페이지</h2>
+    <p>이관 메일 생성기는 팀 내부용입니다.<br>비밀번호를 입력해 주세요.</p>
+    <p style="margin-top:-12px;font-size:12px">비밀번호 : 팀이름(영문) + 팀 인원수</p>
+    <input type="password" id="lockPw" placeholder="비밀번호" autocomplete="off">
+    <button id="lockBtn">확인</button>
+    <div class="lockerr" id="lockErr">비밀번호가 올바르지 않습니다.</div>
+  </div>
+</div>
+<script>
+(function(){
+  // 보안 안내: 이 사이트는 브라우저에서만 동작하므로 완벽한 보안은 불가능합니다.
+  // 아래는 비밀번호 '원문'을 소스에 노출하지 않기 위한 최소한의 장치(SHA-256 해시)입니다.
+  // 비밀번호 변경 방법: 새 비밀번호의 SHA-256 해시값을 구해 PASSWORD_HASH 에 넣으세요.
+  //   (예: 온라인 'SHA-256 generator'에 새 비밀번호를 입력하면 해시값이 나옵니다)
+  var PASSWORD_HASH = "fa77756d5d20e2e556056b7df87cb86f6099f4c8af8bdc59e4ea937e12013f1a";
+  // ── 메인 페이지 잠금 ────────────────────────────────────
+  // 비밀번호는 사이트에 처음 들어올 때 한 번만 묻고, 이후에는 이 브라우저에 기억됩니다.
+  // 탭별 비밀번호는 사용하지 않습니다(GATED_PAGES 비움).
+  // 잠금을 끄려면 아래에 "2099-12-31" 처럼 날짜를 넣으세요.
+  var BYPASS_UNTIL = "";
+  // ────────────────────────────────────────────────────────────
+  var body = document.body;
+  var overlay = document.getElementById("lockOverlay");
+  function unlock(){ body.classList.remove("locked"); overlay.remove(); }
+  if(BYPASS_UNTIL && new Date() <= new Date(BYPASS_UNTIL + "T23:59:59")){ unlock(); return; }
+  else try{
+    if(localStorage.getItem("hub-auth") === PASSWORD_HASH){ unlock(); return; }
+  }catch(e){}
+  var pwInput = document.getElementById("lockPw");
+  var pwBtn = document.getElementById("lockBtn");
+  var pwErr = document.getElementById("lockErr");
+  async function sha256(text){
+    var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+  }
+  async function tryLogin(){
+    var entered = "";
+    try{ entered = await sha256(pwInput.value); }catch(e){ entered = ""; }
+    if(entered === PASSWORD_HASH){
+      try{ localStorage.setItem("hub-auth", PASSWORD_HASH); }catch(e){}
+      unlock();
+    } else {
+      pwErr.style.display = "block";
+      pwInput.value = "";
+      pwInput.focus();
+    }
+  }
+  pwBtn.addEventListener("click", tryLogin);
+  pwInput.addEventListener("keydown", function(e){ if(e.key === "Enter") tryLogin(); });
+  setTimeout(function(){ pwInput.focus(); }, 150);
+})();
+</script>
+<div class="topbar"><div class="wrap">
+  <div class="brand"><div class="mk">M</div>이관 메일 생성기 <span class="tag">시안</span></div>
+  <div class="tabs">
+    <button data-tab="make" class="active">메일 만들기</button>
+    <button data-tab="list">템플릿 목록</button>
+  </div>
+</div></div>
+
+<main class="wrap">
+<section class="panel active" id="make">
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h3><span class="step">1</span>프로젝트 정보</h3>
+        <p class="sub">한 번만 입력하면 모든 단계 메일에 그대로 들어갑니다. 비워 둔 칸은 [ ] 표시로 남습니다.</p>
+        <div class="row2">
+          <label class="f"><span>쇼핑몰명</span><input type="text" id="f_mall" placeholder="예: 모두다몰"></label>
+          <label class="f"><span>고객 담당자 (성함·직급)</span><input type="text" id="f_person" placeholder="예: 홍길동 팀장"></label>
+        </div>
+        <div class="row2">
+          <label class="f"><span>기존 솔루션</span><input type="text" id="f_prev" placeholder="예: 카페24" list="prevlist"></label>
+          <label class="f"><span>담당 매니저</span><input type="text" id="f_pm" value="오은비"></label>
+        </div>
+        <datalist id="prevlist"><option value="카페24"><option value="고도몰"><option value="네이버 스마트스토어"><option value="아임웹"></datalist>
+        <div class="row2">
+          <label class="f"><span>오픈 예정일</span><input type="date" id="f_open"></label>
+          <label class="f"><span>대표 도메인</span><input type="text" id="f_domain" placeholder="예: shop.co.kr"></label>
+        </div>
+        <div class="row2">
+          <label class="f"><span>선택 스킨명</span><input type="text" id="f_skin" placeholder="예: HOLLYWOOD"></label>
+          <label class="f"><span>메이크샵 계정</span><input type="text" id="f_acct" placeholder="검토 결과 메일용"></label>
+        </div>
+        <div class="note">입력한 정보는 이 화면에서만 쓰이고 어디에도 저장·전송되지 않아요. 새로고침하면 지워집니다.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="step">2</span>보낼 메일</h3>
+        <p class="sub">파란 테두리는 이번 과제(8·9) 대상 메일입니다.</p>
+        <div id="stageChips"></div>
+      </div>
+
+      <div class="card" id="optCard">
+        <h3><span class="step">3</span>세부 선택</h3>
+        <p class="sub" id="optSub"></p>
+
+        <!-- 1차 안내 -->
+        <div data-for="intro">
+          <div class="opt"><span>이전 유형</span>
+            <div class="seg">
+              <label><input type="radio" name="o_type" value="general" checked>일반 이전 (임대형·독립몰)</label>
+              <label><input type="radio" name="o_type" value="smart">스마트스토어 이전</label>
+            </div>
+          </div>
+          <div class="opt"><span>디자인 방식</span>
+            <div class="seg">
+              <label><input type="radio" name="o_design" value="fixed" checked>스킨 확정</label>
+              <label><input type="radio" name="o_design" value="undecided">스킨 미정</label>
+              <label><input type="radio" name="o_design" value="custom">맞춤 디자인 제작</label>
+            </div>
+          </div>
+          <div class="opt" data-general><span>기존 솔루션 관리자 계정</span>
+            <div class="seg">
+              <label><input type="radio" name="o_acct" value="yes" checked>전달받음</label>
+              <label><input type="radio" name="o_acct" value="no">아직 못 받음</label>
+            </div>
+          </div>
+          <div class="opt" data-general><span>SNS 간편로그인 운영</span>
+            <div class="seg">
+              <label><input type="radio" name="o_sns" value="none" checked>사용 안 함</label>
+              <label><input type="radio" name="o_sns" value="need">사용 중 · 계정 요청</label>
+              <label><input type="radio" name="o_sns" value="got">사용 중 · 계정 받음</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 자료 요청 -->
+        <div data-for="request">
+          <div class="opt"><span>요청할 자료</span>
+            <div class="checks" id="reqChecks"></div>
+          </div>
+          <label class="f hidden" id="reqEtcWrap"><span>기타 요청 내용</span><textarea id="o_reqEtc" placeholder="예: 기존 배송비 정책 캡처"></textarea></label>
+        </div>
+
+        <!-- 재알림 -->
+        <div data-for="remind">
+          <label class="f"><span>어떤 메일의 재알림인가요?</span>
+            <select id="o_rTarget">
+              <option>자료 요청</option><option>데이터 검토 결과 확인</option><option>1차 데이터 이전 결과 확인</option>
+              <option>디자인 시안 확인</option><option>오픈 검수 확인</option><option value="__etc">직접 입력</option>
+            </select>
+          </label>
+          <label class="f hidden" id="rEtcWrap"><span>메일 이름</span><input type="text" id="o_rEtc" placeholder="예: 정책 확인 요청"></label>
+          <div class="row2">
+            <label class="f"><span>처음 보낸 날</span><input type="date" id="o_rSent"></label>
+            <div class="opt"><span>차수</span>
+              <div class="seg">
+                <label><input type="radio" name="o_rLevel" value="1" checked>1차</label>
+                <label><input type="radio" name="o_rLevel" value="2">2차</label>
+              </div>
+            </div>
+          </div>
+          <div id="elapsed"></div>
+          <label class="f" style="margin-top:10px"><span>아직 회신 안 온 항목 (한 줄에 하나, 선택)</span><textarea id="o_rItems" placeholder="예: 디자인 요청서&#10;메인 배너 이미지"></textarea></label>
+          <div class="note">경과일은 매니저 참고용이라 메일에는 들어가지 않아요. 기한도 못 박지 않고 "빠른 회신 부탁드립니다"로 안내합니다.</div>
+        </div>
+
+        <!-- 검수 요청 -->
+        <div data-for="opencheck">
+          <div class="opt"><span>검수 부탁할 항목</span>
+            <div class="checks" id="chkChecks"></div>
+          </div>
+        </div>
+
+        <!-- 정상 운영 확인 -->
+        <div data-for="stable">
+          <div class="row2">
+            <label class="f"><span>오픈 후 경과일</span><input type="number" id="o_sDays" value="7" min="1" max="60"></label>
+            <label class="f"><span>이후 문의 채널</span><input type="text" id="o_sChannel" placeholder="비워두면 [ ]로 남아요"></label>
+          </div>
+          <div class="note">오픈 예정일을 입력하면 메일에 오픈일이 함께 들어갑니다.</div>
+        </div>
+
+        <div data-for="legacy">
+          <div class="note">허브 "이관 템플릿" 탭의 문구를 그대로 가져왔습니다. 프로젝트 정보만 채워집니다.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="out" id="outBox">
+      <div class="card">
+        <div class="bar">
+          <h3 id="outTitle">미리보기</h3>
+          <button class="btn sec" id="copySubj">제목 복사</button>
+          <button class="btn" id="copyBody">본문 복사</button>
+        </div>
+        <div id="phStatus" class="status"></div>
+        <div class="subj" id="outSubj"></div>
+        <div class="body" id="outBody"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="list">
+  <h2 class="pt">메일 템플릿 목록</h2>
+  <p class="lead">과제 8·9 산출물용 정리입니다. 이번 과제 대상 5종과, 허브에 이미 있는 단계 메일 8종을 함께 보여줍니다. 메일 이름을 누르면 바로 만들기 화면으로 이동해요.</p>
+  <div class="tblwrap"><table>
+    <thead><tr><th>구분</th><th>메일</th><th>보내는 시점</th><th>유형 분기</th><th>회신 요청</th></tr></thead>
+    <tbody id="listBody"></tbody>
+  </table></div>
+</section>
+</main>
+<footer class="wrap">이관 메일 생성기 시안 · 확정 후 팀 공용 허브로 옮길 예정</footer>
+<button class="btn jump" id="jump" onclick="document.querySelector('.out').scrollIntoView({behavior:'smooth'})">미리보기 ↓</button>
+<div class="toast" id="toast"></div>
+
+<script>
+// 실제 발송 메일에서 추출·표준화한 단계별 안내 메일 템플릿
+// 치환 토큰: {{mall}} 몰이름, {{person}} 성함/직급님, {{pm}} 담당PM,
+//            {{prev}} 이전솔루션, {{acct}} 메이크샵계정, {{open}} 오픈예정일,
+//            {{domain}} 대표도메인, 그 외 건수 등은 [ ] placeholder 유지
+window.MAIL_TEMPLATES = [
+  {
+    id: "intro",
+    tab: "① 착수 안내",
+    title: "1차 인사 · 착수 안내",
+    desc: "이전 확정 후 담당 배정 인사와 데이터·이전 동의서·디자인·기본설정·PG 5개 항목을 처음 안내하는 메일.",
+    subject: "[메이크샵] {{mall}} 솔루션 이전 관련 안내드립니다.",
+    fields: ["mall","person","pm"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+메이크샵으로의 이전을 확정해주셔서 감사합니다.
+이전 작업과 관련하여 제가 진행 담당을 하게 되어 안내 차 연락드리게 되었습니다. :)
+
+이전 관련하여 아래 1차 안내 및 추가 정보 확인 요청 드리오니, 확인 후 회신 부탁드리겠습니다.
+
+----------------------
+
+1. 데이터
+메이크샵으로 이전 가능한 세부 데이터 항목들을 현재 내부적으로 검토 중입니다.
+이전 가능한 데이터 항목, 범위 및 특이사항은 1차 검토 후 별도로 안내드리겠습니다.
+
+2. 데이터 이전 동의서 작성
+데이터 이전 진행을 위해 데이터 이전 동의서 접수가 필요하여 안내드립니다.
+아래 경로로 접속하신 후, 아래 가이드에 따라 작성하여 접수 부탁드립니다.
+
+1:1 문의 | 메이크샵 고객센터
+https://www.makeshop.co.kr/newmakeshop/home/mlogin.html?action_mode=write&return_url=contact
+
+① 문의하기 항목 기재 : 고객명 / 비밀번호 / 이메일 / 휴대폰번호(필수)
+② 문의 유형/세부유형 : "동의서처리 요청" 선택, 세부유형은 "분류없음" 선택
+③ 제목 : [업체명] 데이터 이전 동의
+④ 내용 : 아래 양식을 작성하여 [내용] 란에 붙여넣어 주세요 (동의 내용 확인 필수!)
+
+[내용 양식]
+1. 이전 정보
+상호 : 텍스트 입력
+사업자등록번호 : 텍스트 입력(000-00-00000)
+대표자명 : 텍스트 입력
+신청자 성명 : 텍스트 입력
+신청자 연락처 : 텍스트 입력
+기존 운영중인 쇼핑몰 도메인 : 텍스트 입력
+
+2. 동의 내용
+상기 본인은 (주)커넥트웨이브에서 운영하는 쇼핑몰 웹사이트로 데이터를 이전함에 있어 아래 사항을 동의합니다.
+본인은 상기 신청서에 기재된 웹사이트의 적법한 운영자이거나, 운영자로부터 본 신청에 대한 정당한 권한을 위임받은 자임을 확인합니다.
+이전 대상 데이터의 범위는 당사의 사전 분석 결과 및 별도 안내 내용에 따라 확정되며, 안내받은 범위 내에서 데이터 이전이 진행됨에 동의합니다.
+
+⑤ 파일첨부 : 미첨부
+⑥ 개인정보수집/이용 동의 : 체크 (필수)
+⑦ 문의하기 버튼 클릭 (신청완료)
+
+3. 디자인
+메이크샵에서는 200여 종 이상의 무료 디자인 스킨(템플릿)을 제공하고 있으며, 선택하신 스킨 1종을 기준으로 메인페이지 기본 세팅(로고 교체 / 메인 배너 교체 / 카테고리명 수정 등)을 무료로 지원해드립니다.
+원하시는 스킨 1종을 선택해 전달해주시면, 세팅에 필요한 자료를 정리한 '디자인 요청서'를 보내드립니다. 요청서에 맞춰 로고·배너 등 자료를 전달해주시면 해당 자료로 디자인 세팅을 진행합니다.
+
+* 기존 디자인을 단순 변경하는 것이 아니라 쇼핑몰 전체 분위기와 브랜드 콘셉트까지 새롭게 리뉴얼하고 싶으신 경우, 별도 디자인 구축도 가능합니다. 이 경우 작업 범위에 따라 상담 및 견적을 별도로 안내드립니다.
+
+4. 메이크샵 기본 설정
+첨부드린 '기본 기능 세팅 매뉴얼'의 STEP 1(PG 신청 전에 먼저) 항목을 위에서부터 순서대로 먼저 설정해주시기 바랍니다. (PG 심사 등을 위해 필요)
+이후 STEP 2(오픈 전까지 꼭), STEP 3(사용하는 경우에만) 항목은 시간 되실 때 틈틈이 확인 및 설정해주시면 됩니다.
+
+* STEP 4의 '도메인 연결'과 'SSL 보안서버'는 오픈 당일 제가 함께 진행하는 항목이므로, 미리 설정하지 말아주시기 바랍니다.
+
+5. PG 신청
+- 메이크샵에서 PG 가입 및 심사를 위해 임시로 판매상품 3~4개 정도 먼저 등록 요청드립니다. (매뉴얼 STEP 1의 5~6번 항목 참고)
+- 상품 등록 및 STEP 1의 1~6번 설정이 완료되시면, 원하시는 PG사 측으로 PG 신청 진행 부탁드립니다. (매뉴얼 STEP 1의 7번 항목 참고)
+
+----------------------
+
+위 내용 확인 및 회신 부탁드리겠습니다.
+추가 궁금하신 점은 본 이메일로 문의 부탁드립니다.
+감사합니다. :)
+
+{{pm}} 드림`
+  },
+  {
+    id: "review",
+    tab: "② 검토 결과",
+    title: "데이터 검토 결과 안내",
+    desc: "백업/쇼핑몰 정보 기준으로 이전 가능 범위·일정을 검토해 안내하고 회신받는 메일.",
+    subject: "[메이크샵] {{mall}} 데이터 검토 결과 안내드립니다.",
+    fields: ["mall","person","pm","prev","acct"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+전달해주신 {{prev}} 쇼핑몰 정보를 바탕으로 이전 가능 범위 및 진행 관련 사항을 검토하여 안내드립니다.
+확인 후 문의사항이나 추가 요청사항이 있으시면 편하게 연락 부탁드리겠습니다. :)
+
+1. 데이터 이전 범위 (첨부파일)
+데이터 이전 가능 항목 및 범위에 대한 검토 내용을 첨부파일로 전달드립니다.
+내부 검토 후 추가로 확인이 필요하시거나 별도 요청사항이 있으시면 회신 부탁드립니다.
+
+2. 데이터 이전 일정
+실제 데이터 이전 작업은 영업일 기준 약 2~3일 정도 소요될 예정입니다.
+이전 작업을 희망하시는 일정을 전달해주시면 내부 일정 확인 후 진행 가능 여부를 안내드리겠습니다.
+메이크샵 가입 계정이 [{{acct}}]으로 조회되는데, 해당 계정이 맞는지도 확인 부탁드립니다.
+
+감사합니다.
+
+{{pm}} 드림`
+  },
+  {
+    id: "result",
+    tab: "③ 1차 이전 결과",
+    title: "1차 데이터 이전 결과 안내",
+    desc: "1차 데이터 이전 완료 후 결과를 첨부파일로 전달하고 특이사항 공유를 요청하는 메일.",
+    subject: "[메이크샵] {{mall}} 1차 데이터 이전 결과 안내",
+    fields: ["mall","person","pm"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+전달해주신 백업 데이터 및 관리자 페이지에서 다운로드 가능한 데이터를 기준으로 1차 데이터 이전이 완료되어 결과를 안내드립니다.
+
+세부 이전 결과 및 확인이 필요한 항목은 첨부파일로 정리하여 전달드리오니 확인 부탁드립니다.
+검토 중 수정이 필요한 사항이나 특이사항이 있으시면 저희 쪽으로 공유해 주시면 확인 후 반영해드리겠습니다.
+
+주문 데이터는 참고용 자료이므로 1차 데이터 이전 시에는 진행하지 않으며, 사이트 오픈 전 최종 데이터로 일괄 이전할 예정입니다.
+사전에 이전이 필요하신 경우 말씀 주시면 처리해드리겠습니다.
+
+----------------------
+[확인 회신 요청]
+
+검토하신 후 원활한 일정 진행을 위해 아래 중 해당하는 항목으로 회신 부탁드립니다.
+
+  □ 안내주신 내용 확인했으며, 이대로 다음 단계 진행 부탁드립니다.
+  □ 확인이 필요한 사항이 있습니다. → 내용 :
+
+※ 회신이 없으실 경우 다음 단계 진행이 지연되어, 사이트 오픈 일정에도 영향이 있을 수 있습니다.
+----------------------
+
+감사합니다.
+
+{{pm}} 드림`
+  },
+  {
+    id: "design",
+    tab: "④ 디자인 셋팅",
+    title: "디자인 요청서 · 자료 요청 안내",
+    desc: "선택하신 스킨 기준으로 디자인 요청서를 전달하고, 세팅에 필요한 로고·배너 등 자료를 요청하는 메일.",
+    subject: "[메이크샵] {{mall}} 디자인 셋팅 관련 자료 요청 안내",
+    fields: ["mall","person","pm"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+선택해주신 디자인 스킨 기준으로 메인페이지 세팅을 진행하기 위해, 필요한 자료를 정리한 '디자인 요청서'를 첨부드립니다.
+
+요청서 내 항목에 맞춰 로고, 메인 배너 이미지 등 필요한 자료를 작성·전달해주시면, 해당 자료를 바탕으로 디자인 세팅을 진행하겠습니다.
+
+자료 준비 중 궁금하신 점이나 참고가 필요한 사항이 있으시면 편하게 말씀 부탁드립니다.
+
+감사합니다.
+
+{{pm}} 드림`
+  },
+  {
+    id: "design_done",
+    tab: "⑤ 디자인 시안 안내",
+    title: "디자인 세팅 완료 · 시안 확인 안내",
+    desc: "메인페이지 세팅 완료 후 시안 링크를 전달하고, 수정사항을 일괄 정리해 요청하도록 안내하는 메일.",
+    subject: "[메이크샵] {{mall}} 디자인 세팅 완료 및 시안 확인 안내",
+    fields: ["mall","person","pm"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+전달해주신 자료를 바탕으로 디자인 스킨 세팅 작업이 완료되어 시안 안내드립니다.
+아래 링크에서 확인하실 수 있습니다.
+
+· PC : [PC 시안 링크]
+· MO : [모바일 시안 링크]
+
+시안 확인 후 수정 또는 변경이 필요한 부분이 있으시면, 항목별로 일괄 정리하여 전달 부탁드립니다.
+전달주신 내용은 내부 작업 가능 여부 검토 후 반영해드리겠습니다.
+
+----------------------
+[확인 회신 요청]
+
+검토하신 후 원활한 일정 진행을 위해 아래 중 해당하는 항목으로 회신 부탁드립니다.
+
+  □ 시안 확인했으며, 이대로 확정 부탁드립니다.
+  □ 수정이 필요한 사항이 있습니다. → 내용 :
+
+※ 수정사항은 일괄로 정리해 회신해 주시면 한 번에 반영해드립니다.
+※ 회신이 없으실 경우 다음 단계 진행이 지연되어, 사이트 오픈 일정에도 영향이 있을 수 있습니다.
+※ 확정 이후 발생하는 추가 수정은 무상 지원 범위를 벗어날 수 있어, 별도 상담·견적이 필요할 수 있습니다.
+----------------------
+
+확인 중 궁금하신 점이 있으시면 언제든 편하게 연락 부탁드립니다.
+감사합니다.
+
+{{pm}} 드림`
+  },
+  {
+    id: "design_guide",
+    tab: "⑥ 운영 가이드 전달",
+    title: "디자인 확정 · 사이트 운영 가이드 전달",
+    desc: "디자인 컨펌 완료 후, 상점에서 직접 메인페이지를 운영할 수 있도록 운영 가이드와 배너교체 요청서를 전달하는 메일. 첨부 파일은 자료실의 디자인 운영 가이드에서 스킨별로 받으세요.",
+    subject: "[메이크샵] {{mall}} 디자인 세팅 완료 및 사이트 운영 가이드 전달",
+    fields: ["mall","person","pm","skin"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+회신해주신 내용을 반영하여 디자인 세팅이 최종 완료되었습니다.
+이후 직접 운영하실 수 있도록, 무상으로 세팅해드린 디자인 스킨 '{{skin}}'의 작업 범위인 메인페이지 기준으로 수정 방법을 정리한 가이드를 첨부드립니다.
+
+[첨부 자료]
+· 사이트 운영 가이드 — 로고·메인배너·아이콘·상품 영역 등 각 영역의 이미지 및 텍스트 수정 방법
+· 배너교체 요청서 — 영역별 권장 이미지 사이즈와 파일 형식 정리
+
+[가이드 주요 내용]
+· Part 1. 디자인 편집 — 디자인 > 디자인 스킨 관리 > 디자인 스킨 관리
+· Part 2. 이미지 등록 방법 — 마이FTP / 신이미지뱅크 활용
+· Part 3. 소스 변경 방법 — 로고, PC·모바일 메인배너, 아이콘, 상품·이벤트 영역
+· Part 4. 상품 진열 방법 — 상품 > 진열 > 메인 진열 상품 관리
+
+가이드에 이미지 권장 사이즈가 함께 안내되어 있으니, 배너 교체 시 해당 규격에 맞춰 제작하시면 화면이 깨지지 않고 적용됩니다.
+
+----------------------
+[참고사항]
+
+· 본 가이드는 무상 세팅 범위인 메인페이지 기준으로 작성되었습니다.
+· 스킨 구조 변경, 레이아웃 커스텀 등 무상 범위를 벗어나는 작업은 별도 상담 및 견적이 필요합니다.
+· 소스 수정 전 기존 소스를 별도로 백업해두시면 복구가 수월합니다.
+----------------------
+
+운영 중 가이드 관련하여 궁금하신 점이 있으시면 편하게 문의 부탁드립니다.
+감사합니다.
+
+{{pm}} 드림`
+  },
+  {
+    id: "prep",
+    tab: "⑦ 오픈 준비·일정",
+    title: "오픈 준비 · 일정 및 사전 확인 안내",
+    desc: "오픈 일정 협의부터 최종 데이터 이전·도메인 확인·안내팝업·체크리스트까지 오픈 전 준비사항을 종합 안내하는 메일.",
+    subject: "[메이크샵] {{mall}} 사이트 오픈 준비 및 사전 확인 사항 안내",
+    fields: ["mall","person","pm","prev","domain"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+1차 데이터 이전 및 디자인 세팅이 완료되어, 쇼핑몰 이전 오픈을 위한 남은 진행 절차와 확인사항을 안내드립니다.
+아래 내용 확인 부탁드리며, 변경되거나 추가로 요청하실 사항이 있으시면 편하게 회신 부탁드립니다. :)
+
+────────────────────
+
+1. 오픈 일정 확인
+희망하시는 오픈 일정이 있으신지 문의드립니다. 오픈 일정에 맞춰 내부 작업부서에서 사전 준비를 진행하겠습니다.
+
+2. {{prev}} 고객센터 데이터 백업
+메이크샵과 "오픈 일정 확정" 후, 기존 {{prev}} 측에 데이터 백업을 요청해 주시기 바랍니다.
+최종 데이터는 오픈일 기준으로 백업받아 이전하는 것이 가장 좋으나, 고객센터 사정에 따라 즉시 전달받지 못하는 경우가 있습니다.
+따라서 오픈 일정에 차질이 없도록 오픈 예정일 기준 1~2일 전 데이터를 미리 백업받아 이전 작업을 진행하시는 것을 권장드립니다.
+
+3. 최종 데이터 이전 안내
+최종 이전은 "1차 이전 이후 시점부터 사이트 오픈 전"까지 추가로 생성된 데이터를 이전하는 방식으로 진행됩니다.
+- 주문 데이터: 오픈일 기준 데이터를 오픈 당일 이전할 예정입니다. 상품코드 연동이 되지 않아 주문 내 상품 이미지·링크는 연결되지 않으므로 참고용으로만 확인 부탁드립니다. (기존 주문 데이터는 별도 백업 보관 권장)
+- 게시판/회원 데이터: 오픈일 기준 데이터로 이전 예정입니다.
+- 1차 이전 이후 기존 사이트에서 변경한 상품 설정 등은 메이크샵 관리자에서도 직접 반영해주셔야 하는 점 확인 부탁드립니다.
+- 변경되거나 추가 요청사항(예: 특정 데이터만 추가 이전 등)이 있으시면 회신 부탁드립니다.
+
+※ 참고: 회원 데이터 이전 이후 기존 사이트에서 새로 가입한 회원은 메이크샵에 반영되지 않아 오픈 후 로그인이 불가능합니다. 이전 이후 가입 회원에게는 메이크샵 재가입이 필요하다는 안내를 개별적으로 부탁드립니다.
+
+4. 이전 도메인 확인
+이전을 희망하시는 대표 도메인이 {{domain}} 이 맞는지 확인 부탁드립니다.
+메일 도메인, 모바일 도메인 또는 포워딩·추가 도메인을 사용 중이신 경우 함께 알려주시면 감사하겠습니다.
+(도메인 네임서버는 아직 변경하지 마시고, 도메인 확정 후 저희 쪽 선처리가 완료되면 별도로 변경 시점을 안내드리겠습니다.)
+
+5. 사이트 이전 안내 팝업 등록 권장
+메이크샵 오픈 이후 기존 회원분들의 이용 편의를 위해 아래 안내 팝업 등록을 권장드립니다.
+① 기존 주문 조회 안내 팝업: 기존 쇼핑몰 주문내역·배송조회가 필요한 고객을 위한 접속 링크 안내
+② 회원 로그인 안내 팝업: 회원 이전 결과에 따른 임시 비밀번호 및 로그인 방법 안내
+
+6. 오픈 전 기본 설정 점검
+사이트 오픈 전·후 필수 체크리스트를 함께 첨부드립니다. 각 항목별 관리자 메뉴 위치도 기재되어 있으니, 첨부된 '오픈 전·후 체크리스트'를 참고하시어 필요한 설정을 점검 및 적용 부탁드립니다.
+
+────────────────────
+확인 부탁드리며, 진행 중 궁금하신 사항이 있으시면 언제든 편하게 연락 주시기 바랍니다.
+감사합니다.
+
+{{pm}} 드림`
+  },
+  {
+    id: "nameserver",
+    tab: "⑧ 네임서버 변경",
+    title: "도메인 선처리 완료 · 네임서버 변경 안내",
+    desc: "대표 도메인 선처리 완료 후, 고객이 네임서버를 메이크샵으로 변경하도록 요청하는 메일.",
+    subject: "[메이크샵] {{mall}} 도메인 네임서버 변경 요청 안내",
+    fields: ["mall","person","pm","domain"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+확인해주신 대표 도메인({{domain}})에 대한 저희 쪽 선처리 작업이 완료되어, 네임서버 변경을 요청드립니다.
+
+도메인을 구매하신 업체(도메인 등록기관) 사이트에서 기존 네임서버 정보를 아래 메이크샵 네임서버로 변경해 주시기 바랍니다.
+
+▶ 메이크샵 네임서버
+- 1차 : ns1.makeshop.co.kr
+- 2차 : ns2.makeshop.co.kr
+(정확한 네임서버 주소는 관리자 도메인 설정 화면 기준으로 안내드리니, 화면에 표시된 값과 함께 확인 부탁드립니다.)
+
+※ 참고 사항
+- 네임서버를 미리 변경하는 이유는 오픈(도메인 연결) 시 발생할 수 있는 접속 불안정을 최소화하기 위함입니다.
+- 변경 후에도 실제 오픈 전까지는 기존 사이트 접속에 문제가 없도록 사전 조치해 두었으니 안심하셔도 됩니다.
+- 네임서버 변경은 반영까지 일정 시간이 소요될 수 있습니다.
+
+변경 완료되시면 회신 부탁드리며, 진행 중 궁금하신 점이 있으시면 언제든 편하게 연락 주시기 바랍니다.
+감사합니다.
+
+{{pm}} 드림`
+  },
+  {
+    id: "opencheck",
+    tab: "⑨ 오픈 검수 확인",
+    title: "오픈 검수 · 확정 컨펌 요청",
+    desc: "오픈 전후, 데이터 이관·기능상 이상 유무를 최종 검수하고 이상 없음을 확정 회신받는 메일.",
+    subject: "[메이크샵] {{mall}} 오픈 검수 및 확정 확인 요청",
+    fields: ["mall","person","pm","open"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+사이트 오픈 준비가 완료되어, 오픈 전 최종 검수 및 확정 확인 요청드립니다.
+데이터 이관 결과와 기능(주문·회원·게시판·결제 등) 전반을 검토해 주시고, 이상이 없으시면 아래 양식으로 회신 부탁드립니다.
+
+----------------------
+[ 업체명 ]
+오픈일 20XX년 XX월 XX일  오픈 관련 오픈 검수 완료
+/ 데이터 이관 정상 및 기능상 이슈없음 확인
+----------------------
+
+검수 중 수정이 필요한 사항이나 이슈가 있으시면, 항목별로 정리하여 회신해 주시면 확인 후 반영해드리겠습니다.
+
+※ 확정 회신을 주시면 안내드린 오픈 일정({{open}})에 맞춰 오픈을 진행합니다.
+※ 회신이 없으실 경우 오픈 검수 확정이 지연되어, 사이트 오픈 일정에도 영향이 있을 수 있습니다.
+
+감사합니다.
+
+{{pm}} 드림`
+  },
+  {
+    id: "postopen",
+    tab: "⑩ 오픈 후 체크",
+    title: "사이트 오픈 후 체크사항 안내",
+    desc: "오픈 완료 후 기존 솔루션 판매중지·도메인 삭제·검색엔진(SEO) 설정 등을 안내하는 메일.",
+    subject: "[메이크샵] {{mall}} 사이트 오픈 후 체크사항 안내",
+    fields: ["mall","person","pm","prev"],
+    body:
+`{{person}}, 안녕하세요.
+메이크샵 {{pm}}입니다.
+
+메이크샵 오픈이 완료되어 오픈 후 체크사항을 안내드립니다.
+
+■ 오픈 '후' 체크사항
+※ 반드시 메이크샵 도메인 연결 및 오픈 완료 후 진행해 주시기 바랍니다.
+
+1. 기존 {{prev}} 상품 판매중지 처리
+오픈 이후에도 일부 고객이 기존 사이트로 접속하여 주문하는 사례가 발생할 수 있으므로, 기존 {{prev}}에 등록된 모든 상품은 판매중지 처리해 주시기 바랍니다.
+
+2. 기존 {{prev}} 주도메인 삭제
+메이크샵 사이트가 정상적으로 오픈된 것이 확인되면, 원활한 도메인 접속 및 운영을 위해 기존 {{prev}}에 등록된 주도메인 삭제를 권장드립니다.
+
+3. 검색 엔진 설정
+솔루션사 변경으로 인한 도메인주소의 네임서버가 변경되어,
+네이버와 같은 포털사이트 검색로봇이 새로운 정보를 수집하기 때문에
+포털 검색결과에 반영되기까지는 일정 시간이 소요될 수 있습니다.
+메타태그입력, 네이버 웹마스터 도구 등록, 최적화 요청 등을 세팅해주시면 검색에 도움되오니 아래 참고하시어 세팅하시는 것을 추천드립니다.
+
+하기 메뉴얼 순서대로 직접 진행해주시면 되며, 각 포털사이트별 검색 노출에 대한 SEO 관리가 가능합니다.
+각 포털 설정 관련 문의 및 처리상태 등은 메이크샵에서 확인 불가하여 해당 업체측으로 문의해주셔야 하는 점 참고해주세요!
+
+[메뉴얼 참고]
+-메이크샵 관리자 검색엔진 최적화 기능: https://www.makeshop.co.kr/newmakeshop/home/faq_view.html?uid=1333
+  => 해당 설정은 외부 검색채널에 잘 반영되도록 도와주는 역할로,
+       설정하더라도 네이버 등 외부 검색로봇이 언제 어떻게 데이터를 끌고가 반영 하는지에 대해서는 메이크샵에서 알 수 없음
+-네이버 SEO 설정 가이드: https://makeshop.notion.site/SEO-18ca0b16b61081978bffe26f823399f2?pvs=143
+-구글 SEO 설정 가이드: https://makeshop.notion.site/SEO-18ca0b16b61080dc87eee60d882920f9?pvs=143
+
+오픈 이후 오류나 이슈사항이 있으시면 본 이메일로 연락 부탁드리겠습니다.
+감사합니다.
+
+{{pm}} 드림`
+  }
+];
+</script>
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const LEGACY = window.MAIL_TEMPLATES || [];
+const legacyById = Object.fromEntries(LEGACY.map(t => [t.id, t]));
+
+/* ---------- 단계 정의 ---------- */
+const STAGES = [
+  {id:"intro",     name:"1차 안내",        task:true, when:"이전 확정·담당 배정 직후 첫 연락", branch:"이전 유형(일반/스마트스토어) × 디자인(스킨 확정/미정/맞춤 제작) + 관리자 계정·SNS 여부", reply:"계정·스킨·오픈 희망일 회신", status:"upd"},
+  {id:"request",   name:"자료 요청",        task:true, when:"단계 진행에 필요한 자료가 생길 때마다", branch:"요청 자료 골라 담기 (계정/스킨/디자인 자료/SNS/최종 백업/도메인/기타)", reply:"자료 전달", status:"new"},
+  {id:"remind",    name:"재알림",          task:true, when:"요청 메일에 회신이 없을 때", branch:"대상 메일 × 1차(부드럽게)/2차(일정 영향 안내)", reply:"미회신 항목 회신", status:"new"},
+  {id:"opencheck", name:"검수 요청",        task:true, when:"오픈 직전 최종 검수", branch:"검수 항목 골라 담기", reply:"검수 완료 확정 회신 양식", status:"upd"},
+  {id:"stable",    name:"정상 운영 확인",    task:true, when:"오픈 후 약 1주", branch:"경과일·이후 문의 채널", reply:"정상 운영 확인 회신", status:"new"},
+  {id:"review",      name:"데이터 검토 결과", legacy:true, when:"백업 데이터 검토 완료 후", branch:"-", reply:"이전 범위·일정 회신", status:"old"},
+  {id:"result",      name:"1차 이전 결과",    legacy:true, when:"1차 데이터 이전 완료 후", branch:"-", reply:"확인/수정 체크 회신", status:"old"},
+  {id:"design",      name:"디자인 요청서",    legacy:true, when:"스킨 확정 후 자료 요청", branch:"-", reply:"요청서·자료 전달", status:"old"},
+  {id:"design_done", name:"디자인 시안",      legacy:true, when:"디자인 세팅 완료 후", branch:"-", reply:"확정/수정 체크 회신", status:"old"},
+  {id:"design_guide",name:"운영 가이드 전달",  legacy:true, when:"디자인 확정 후", branch:"-", reply:"없음", status:"old"},
+  {id:"prep",        name:"오픈 준비·일정",   legacy:true, when:"1차 이전·디자인 완료 후", branch:"-", reply:"오픈일·도메인 회신", status:"old"},
+  {id:"nameserver",  name:"네임서버 변경",    legacy:true, when:"도메인 선처리 완료 후", branch:"-", reply:"변경 완료 회신", status:"old"},
+  {id:"postopen",    name:"오픈 후 체크",     legacy:true, when:"오픈 완료 직후", branch:"-", reply:"없음", status:"old"},
+];
+let cur = "intro";
+
+/* ---------- 자료 요청 / 검수 항목 ---------- */
+const REQ_ITEMS = [
+  {k:"acct",   label:"기존 솔루션 관리자 계정", on:true},
+  {k:"skin",   label:"디자인 스킨 선택"},
+  {k:"design", label:"디자인 요청서·자료 (로고·배너 등)"},
+  {k:"sns",    label:"SNS 간편로그인 계정 정보"},
+  {k:"backup", label:"최종 데이터 백업 파일"},
+  {k:"domain", label:"이전 도메인 정보"},
+  {k:"etc",    label:"기타 (직접 입력)"},
+];
+const CHK_ITEMS = [
+  {k:"order",  on:true, label:"주문·결제", text:"테스트 주문으로 주문 접수와 결제(PG)가 정상 진행되는지"},
+  {k:"member", on:true, label:"회원 로그인", text:"기존 회원 로그인(간편로그인 포함)과 신규 회원가입이 정상인지"},
+  {k:"product",on:true, label:"상품", text:"상품명·가격·옵션·재고가 기존과 동일하게 노출되는지"},
+  {k:"board",  on:true, label:"게시판", text:"게시판·리뷰 글이 정상적으로 이전되어 보이는지"},
+  {k:"design", on:true, label:"디자인", text:"메인 배너·메뉴 링크가 의도한 페이지로 연결되는지"},
+  {k:"policy", label:"운영 정책", text:"배송비·적립금·회원등급 등 운영 정책 설정이 맞는지"},
+];
+function buildChecks(el, items, name){
+  el.innerHTML = items.map(i => `<label><input type="checkbox" name="${name}" value="${i.k}" ${i.on?"checked":""}>${i.label}</label>`).join("");
+}
+buildChecks($("reqChecks"), REQ_ITEMS, "o_req");
+buildChecks($("chkChecks"), CHK_ITEMS, "o_chk");
+
+/* ---------- 값 읽기 ---------- */
+const radio = n => (document.querySelector(`input[name="${n}"]:checked`)||{}).value;
+const checked = n => [...document.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value);
+const PH = new Set();
+function ph(t){ PH.add(t); return t; }
+const v = id => $(id).value.trim();
+const DOW = ["일","월","화","수","목","금","토"];
+function fmtDate(s, full){
+  if(!s) return null;
+  const d = new Date(s + "T00:00:00");
+  if(isNaN(d)) return null;
+  const md = (d.getMonth()+1) + "월 " + d.getDate() + "일";
+  return full ? d.getFullYear() + "년 " + md + " " + DOW[d.getDay()] + "요일" : md + "(" + DOW[d.getDay()] + ")";
+}
+function ctx(){
+  PH.clear();
+  let person = v("f_person");
+  if(person){ if(!/님$/.test(person)) person += "님"; } else person = ph("[성함/직급]님");
+  const pmName = v("f_pm") || ph("[담당자명]");
+  return {
+    mall: v("f_mall") || ph("[쇼핑몰명]"),
+    person,
+    pmName,
+    prev: v("f_prev") || ph("[기존 솔루션명]"),
+    prevRaw: v("f_prev"),
+    domain: v("f_domain") || ph("[대표 도메인]"),
+    skin: v("f_skin") || ph("[선택 스킨명]"),
+    acct: v("f_acct") || ph("[메이크샵 계정]"),
+    open: fmtDate(v("f_open"), true) || ph("[오픈 예정일]"),
+    openSet: !!v("f_open"),
+  };
+}
+const head = c => `${c.person}, 안녕하세요.\n메이크샵 ${c.pmName} 매니저입니다.\n\n`;
+const sign = c => `${c.pmName} 드림`;
+const LINE = "----------------------";
+function numbered(blocks){ return blocks.map((b,i) => `${i+1}. ${b.title}\n${b.body}`).join("\n\n"); }
+
+/* ---------- 1차 안내 ---------- */
+const CONSENT = `데이터 이전 진행을 위해 데이터 이전 동의서 접수가 필요하여 안내드립니다.
+아래 경로로 접속하신 후, 아래 가이드에 따라 작성하여 접수 부탁드립니다.
+
+1:1 문의 | 메이크샵 고객센터
+https://www.makeshop.co.kr/newmakeshop/home/mlogin.html?action_mode=write&return_url=contact
+
+① 문의하기 항목 기재 : 고객명 / 비밀번호 / 이메일 / 휴대폰번호(필수)
+② 문의 유형/세부유형 : "동의서처리 요청" 선택, 세부유형은 "분류없음" 선택
+③ 제목 : [업체명] 데이터 이전 동의
+④ 내용 : 아래 양식을 작성하여 [내용] 란에 붙여넣어 주세요 (동의 내용 확인 필수!)
+
+[내용 양식]
+1. 이전 정보
+상호 : 텍스트 입력
+사업자등록번호 : 텍스트 입력(000-00-00000)
+대표자명 : 텍스트 입력
+신청자 성명 : 텍스트 입력
+신청자 연락처 : 텍스트 입력
+기존 운영중인 쇼핑몰 도메인 : 텍스트 입력
+
+2. 동의 내용
+상기 본인은 (주)커넥트웨이브에서 운영하는 쇼핑몰 웹사이트로 데이터를 이전함에 있어 아래 사항을 동의합니다.
+본인은 상기 신청서에 기재된 웹사이트의 적법한 운영자이거나, 운영자로부터 본 신청에 대한 정당한 권한을 위임받은 자임을 확인합니다.
+이전 대상 데이터의 범위는 당사의 사전 분석 결과 및 별도 안내 내용에 따라 확정되며, 안내받은 범위 내에서 데이터 이전이 진행됨에 동의합니다.
+
+⑤ 파일첨부 : 미첨부
+⑥ 개인정보수집/이용 동의 : 체크 (필수)
+⑦ 문의하기 버튼 클릭 (신청완료)`;
+
+function snsBlock(mode){
+  if(mode === "got") return {title:"간편로그인(SNS 연동) 정보 확인", body:
+`전달해주신 간편로그인 계정 정보 잘 받았습니다.
+기존에 가입된 회원분들이 그대로 로그인하실 수 있도록 연동 작업에 활용하겠습니다.
+연동 및 이전 후 정상 로그인 여부는 테스트 회원 계정으로 함께 확인드리겠습니다.`};
+  return {title:"간편로그인(SNS 연동) 정보 확인 요청", body:
+`현재 운영 중이신 사이트에서 간편로그인(SNS 연동)을 사용 중이신 것으로 확인됩니다.
+기존에 가입된 회원분들이 그대로 로그인하실 수 있도록 연동 작업에 사용되오니, 아래 정보 확인 부탁드리겠습니다.
+
+▶ 요청 정보
+1) 사용 중인 간편로그인사 계정 정보
+ -> ${ph("[SNS명1]")} : ID / PW / Client ID / Client Secret
+ -> ${ph("[SNS명2]")} : ID / PW / Rest API Key / Javascript Key
+
+2) 테스트 회원 계정 정보 1개
+데이터 이전 후 회원분들이 정상적으로 로그인되는지 검수 테스트를 위한 용도입니다.
+
+※ 테스트 회원 계정은 반드시 백업 파일에 존재하는 회원 계정으로, 비밀번호는 변경하지 않은 상태 그대로 전달 부탁드립니다.
+백업 데이터 기준으로 비밀번호 암호화 방식을 확인해야 하기 때문에, 변경된 비밀번호로는 확인이 어렵습니다.`};
+}
+
+function designBlock(mode, c){
+  if(mode === "fixed") return {title:"디자인", body:
+`선택하신 디자인 스킨 '${c.skin}'으로 세팅이 진행될 예정입니다.
+해당 스킨의 무상 지원 범위인 메인페이지 기본 세팅(로고 교체 / 메인 배너 교체 / 카테고리명 수정 등)을 위해, 필요한 자료를 정리한 '디자인 요청서'를 첨부드립니다.
+요청서 항목에 맞춰 로고·배너 이미지, 영역별 연결 링크 등을 전달해주시면 해당 자료로 세팅을 진행하겠습니다.
+
+* 메인페이지 무상 세팅 범위 외에 디자인 튜닝/커스텀 등 추가 작업 요청사항은 범위에 따라 작업 비용이 별도 발생할 수 있습니다.`};
+  if(mode === "custom") return {title:"디자인 (맞춤 디자인 제작)", body:
+`브랜드 콘셉트에 맞춘 맞춤 디자인 제작으로 진행하실 예정인 것으로 확인했습니다.
+맞춤 디자인은 쇼핑몰 전체를 별도로 기획·제작하는 방식으로, 작업 범위에 따라 상담 및 견적을 별도로 안내드리고 있습니다.
+
+원활한 상담을 위해 아래 자료를 미리 준비해주시면 좋습니다.
+- 참고하고 싶은 쇼핑몰 사이트 (2~3곳)
+- 브랜드 가이드 (로고, 컬러, 폰트 등)
+- 꼭 반영하고 싶은 페이지나 기능
+
+* 맞춤 디자인은 무료 스킨 기반 기본 세팅에 비해 제작 비용과 작업 기간이 더 소요될 수 있는 점 참고 부탁드립니다.`};
+  return {title:"디자인", body:
+`[디자인 관련 안내]
+메이크샵에서는 200여 종 이상의 디자인 스킨(템플릿)을 무료로 제공하고 있으며,
+선택하신 스킨 1종을 기준으로 메인페이지 기본 세팅을 무료로 지원해드리고 있습니다.
+: 로고 교체 / 메인 배너 교체 / 카테고리명 수정 등
+
+원하시는 스킨을 "1종 선택"하신 후 스킨명을 전달해주시면, 작업 진행에 필요한 이미지 파일 및 자료를 별도로 요청드리겠습니다.
+
+* 메뉴 경로 : 디자인 > 디자인 스킨 관리 > 디자인 스킨 추가
+* 스킨 선택 시에는 "반응형" 스킨을 추천드립니다. PC, 태블릿, 모바일 등 다양한 화면에 유연하게 대응하며, 최근 출시되어 서브페이지(마이페이지) 디자인 만족도가 높은 편입니다.
+* 메인페이지 무상 세팅 범위 외에 디자인 튜닝/커스텀 등 추가 작업 요청사항은 범위에 따라 작업 비용이 별도 발생할 수 있습니다.`};
+}
+
+function buildIntro(c){
+  const type = radio("o_type"), design = radio("o_design");
+  const smart = type === "smart";
+  const prev = smart ? "네이버 스마트스토어" : c.prev;
+  const blocks = [];
+  if(smart){
+    blocks.push({title:"데이터 (상품·리뷰)", body:
+`현재 운영 중이신 네이버 스마트스토어의 데이터 중 상품 및 리뷰 데이터를 메이크샵으로 이전해드립니다. (무상 지원)
+
+① 상품
+- 스마트스토어 API 관리 메뉴에서 메이크샵 연동 설정을 해주셔야 원클릭 이전이 가능하며, 1회만 이전 가능합니다.
+- 옵션 / 상세설명 / 정보고시 / 추가이미지 / 추가 상품 항목은 이전되지 않으며, 그 외 항목은 이전 가능합니다.
+- 이전 이후 스마트스토어에서 변경하신 상품 정보는 메이크샵 관리자에서 별도로 직접 수정해주셔야 합니다.
+
+② 리뷰
+- 리뷰 이전을 원하시는 경우, 관리자페이지 접근 계정(아이디/비밀번호)을 전달해주시거나 스토어 부관리자 설정을 부탁드립니다.
+- 이전된 리뷰는 비회원이 작성한 게시글 형태로 등록되며, 검토 후 이전 가능 여부를 회신드리겠습니다.
+
+※ 위 범위는 네이버 기본 제공 정책 기준이며, 실제 이전 가능 범위는 데이터를 전달받아 검토한 후 확정됩니다.`});
+  } else {
+    let body = `데이터는 대표적으로 상품/회원/게시판/주문이 이전되며,
+메이크샵으로 이전 가능한 세부 항목을 메이크샵에서 선 검토한 후 이전 가능 항목, 특이사항 등을 1차 안내드리고 있습니다.
+
+`;
+    body += radio("o_acct") === "yes"
+      ? `전달해주신 관리자페이지 로그인 계정 정보를 기준으로, 내부 유관부서에서 이전 가능한 데이터 범위를 검토할 예정입니다.`
+      : `내부 유관부서가 이전 가능 데이터 범위를 검토할 수 있도록 관리자페이지 로그인 계정 정보 전달 부탁드리겠습니다.
+> 기존 솔루션 정보 : 관리자페이지 접속링크, 아이디, 비밀번호`;
+    if(/카페24|cafe24/i.test(c.prevRaw)){
+      body += `\n\n만약 관리자페이지에서 직접 다운로드가 불가한 데이터의 경우, ${c.person}께 카페24 고객센터측으로 데이터 백업 및 전달 요청을 드리겠습니다.`;
+    }
+    blocks.push({title:"데이터", body});
+  }
+  blocks.push({title:"데이터 이전 동의서 작성", body:CONSENT});
+  if(!smart && radio("o_sns") !== "none") blocks.push(snsBlock(radio("o_sns")));
+  blocks.push(designBlock(design, c));
+  blocks.push({title:"메이크샵 기본 설정", body:
+`첨부드린 '기본 기능 세팅 매뉴얼'의 STEP 1(PG 신청 전에 먼저) 항목을 위에서부터 순서대로 먼저 설정해주시기 바랍니다. (PG 심사 등을 위해 필요)
+이후 STEP 2(오픈 전까지 꼭), STEP 3(사용하는 경우에만) 항목은 시간 되실 때 틈틈이 확인 및 설정해주시면 됩니다.
+
+* STEP 4의 '도메인 연결'과 'SSL 보안서버'는 오픈 당일 제가 함께 진행하는 항목이므로, 미리 설정하지 말아주시기 바랍니다.`});
+  blocks.push({title:"PG 신청", body:
+`솔루션을 변경하면 기존에 사용하시던 PG사 계정을 그대로 사용할 수 없어, 메이크샵에서 새로 신청해주셔야 합니다.
+- PG 가입 및 심사를 위해 임시로 판매상품 3~4개 정도 먼저 등록 요청드립니다. (매뉴얼 STEP 1의 5~6번 항목 참고)
+- 상품 등록 및 STEP 1의 1~6번 설정이 완료되시면, 원하시는 PG사 측으로 PG 신청 진행 부탁드립니다. (매뉴얼 STEP 1의 7번 항목 참고)`});
+  blocks.push({title:"오픈 희망 일정", body:`오픈을 희망하시는 날짜를 전달해주시면 해당 일정 검토 후 안내드리겠습니다.`});
+
+  const intro = smart
+    ? `네이버 스마트스토어에서 메이크샵 자사몰로의 이전을 확정해주셔서 감사합니다.`
+    : `${prev}에서 메이크샵으로의 이전을 확정해주셔서 감사합니다.`;
+  return {
+    subject:`[메이크샵] ${c.mall} 솔루션 이전 관련 안내드립니다.`,
+    body: head(c) + `${intro}
+이전 작업과 관련하여 제가 진행 담당을 하게 되어 안내 차 연락드리게 되었습니다. :)
+
+이전 관련하여 아래 1차 안내 및 추가 정보 확인 요청드리오니, 확인 후 회신 부탁드리겠습니다.
+
+${LINE}
+
+${numbered(blocks)}
+
+${LINE}
+
+위 내용 확인 및 회신 부탁드리겠습니다.
+추가 궁금하신 점은 본 이메일로 문의 부탁드립니다.
+감사합니다.
+
+${sign(c)}`
+  };
+}
+
+/* ---------- 자료 요청 ---------- */
+function buildRequest(c){
+  const ks = checked("o_req");
+  const blocks = [];
+  const map = {
+    acct:  {title:"기존 솔루션 관리자 계정 정보", body:`이전 가능 데이터 범위 검토를 위해 필요합니다.\n> ${c.prev} 관리자페이지 접속링크, 아이디, 비밀번호`},
+    skin:  {title:"디자인 스킨 선택", body:`무료 디자인 스킨 200여 종 중 원하시는 스킨 1종을 선택하신 후 스킨명을 전달 부탁드립니다.\n* 메뉴 경로 : 디자인 > 디자인 스킨 관리 > 디자인 스킨 추가\n* 다양한 화면에 유연하게 대응하는 "반응형" 스킨을 추천드립니다.`},
+    design:{title:"디자인 요청서 및 자료", body:`첨부드린 '디자인 요청서' 항목에 맞춰 로고, 메인 배너 이미지, 영역별 연결 링크 등을 작성·전달 부탁드립니다.\n자료 준비가 어려운 항목은 요청서에 표시해주시면 함께 방법을 안내드리겠습니다.`},
+    sns:   {title:"간편로그인(SNS) 계정 정보", body:`기존 회원분들이 그대로 로그인하실 수 있도록 연동 작업에 사용됩니다.\n-> 사용 중인 간편로그인사 개발자센터 계정 정보 (ID / PW / 키 값)\n-> 백업 파일에 존재하는 테스트 회원 계정 1개 (비밀번호 변경 전 상태 그대로)`},
+    backup:{title:"최종 데이터 백업 파일", body:`${c.prev} 고객센터 측에 데이터 백업을 요청하신 후, 전달받으신 파일 공유 부탁드립니다.\n오픈 일정(${c.open})에 차질이 없도록 오픈 예정일 1~2일 전 데이터를 미리 받아두시는 것을 권장드립니다.`},
+    domain:{title:"이전 도메인 정보", body:`이전을 희망하시는 대표 도메인과 함께, 사용 중인 메일·모바일·포워딩 도메인이 있으시면 알려주시기 바랍니다.\n(도메인 네임서버는 아직 변경하지 마시고, 저희 쪽 선처리가 완료되면 별도로 변경 시점을 안내드리겠습니다.)`},
+    etc:   {title:"추가 요청 자료", body: v("o_reqEtc") || ph("[요청 내용]")},
+  };
+  ks.forEach(k => map[k] && blocks.push(map[k]));
+  if(!blocks.length) blocks.push({title:ph("[요청 자료]"), body:ph("[요청 내용]")});
+  return {
+    subject:`[메이크샵] ${c.mall} 이전 진행을 위한 자료 요청드립니다.`,
+    body: head(c) + `원활한 이전 진행을 위해 아래 자료 전달을 요청드립니다.
+확인 후 회신 부탁드리겠습니다. :)
+
+${LINE}
+
+${numbered(blocks)}
+
+${LINE}
+
+자료 준비 중 궁금하신 점은 본 이메일로 편하게 문의 부탁드립니다.
+감사합니다.
+
+${sign(c)}`
+  };
+}
+
+/* ---------- 재알림 ---------- */
+function buildRemind(c){
+  const sel = $("o_rTarget").value;
+  const target = sel === "__etc" ? (v("o_rEtc") || ph("[요청 메일명]")) : sel;
+  const sent = fmtDate(v("o_rSent")) || ph("[처음 보낸 날]");
+  const level = radio("o_rLevel");
+  const items = v("o_rItems").split("\n").map(s => s.trim()).filter(Boolean);
+  const circ = "①②③④⑤⑥⑦⑧⑨⑩";
+  const itemTxt = items.length ? `[회신이 필요한 항목]\n${items.map((s,i) => `${circ[i]||"-"} ${s}`).join("\n")}\n\n` : "";
+  let body;
+  if(level === "2"){
+    body = head(c) + `지난 ${sent}에 안내드린 ${target} 관련하여 다시 한번 연락드립니다.
+현재 회신이 확인되지 않아, 다음 단계 진행이 잠시 멈춰 있는 상태입니다.
+
+${itemTxt}※ 회신이 늦어질 경우 ${c.openSet ? `안내드린 오픈 일정(${c.open})` : "사이트 오픈 일정"}에도 영향이 있을 수 있어, 빠른 회신 부탁드리겠습니다.
+일정 조율이 필요하시거나 진행이 어려운 사정이 있으시면 말씀 주시면 함께 조율하겠습니다.
+
+감사합니다.
+
+${sign(c)}`;
+  } else {
+    body = head(c) + `지난 ${sent}에 안내드린 ${target} 관련하여 확인 차 다시 연락드렸습니다.
+바쁘신 와중에 번거로우시겠지만, 아래 내용 확인 후 회신 부탁드리겠습니다. :)
+
+${itemTxt}이미 회신을 주셨다면 이 메일은 넘어가셔도 됩니다.
+확인이 어려우신 부분이나 궁금하신 점이 있으시면 편하게 말씀 부탁드립니다.
+
+감사합니다.
+
+${sign(c)}`;
+  }
+  return {subject:`${level==="2"?"[재안내] ":""}[메이크샵] ${c.mall} ${target} 관련 회신 부탁드립니다.`, body};
+}
+function updateElapsed(){
+  const s = $("o_rSent").value, el = $("elapsed");
+  if(!s){ el.innerHTML = ""; return; }
+  const d0 = new Date(s + "T00:00:00"), t = new Date(); t.setHours(0,0,0,0);
+  const n = Math.round((t - d0) / 86400000);
+  el.innerHTML = `<span class="elapsed">${n >= 0 ? `발송 후 ${n}일 경과` : `발송일이 미래로 입력됨`}</span>`;
+}
+
+/* ---------- 검수 요청 ---------- */
+function buildOpencheck(c){
+  const ks = checked("o_chk");
+  const circ = "①②③④⑤⑥⑦⑧";
+  const list = CHK_ITEMS.filter(i => ks.includes(i.k)).map((i,n) => `${circ[n]} ${i.label} : ${i.text}`).join("\n");
+  return {
+    subject:`[메이크샵] ${c.mall} 오픈 검수 및 확정 확인 요청`,
+    body: head(c) + `사이트 오픈 준비가 완료되어, 오픈 전 최종 검수 및 확정 확인 요청드립니다.
+아래 항목을 중심으로 데이터 이관 결과와 기능 전반을 검토해 주시고, 이상이 없으시면 아래 양식으로 회신 부탁드립니다.
+
+${list ? `[검수 부탁드리는 항목]\n${list}\n\n` : ""}${LINE}
+[ ${c.mall} ]
+오픈일 ${c.open} 오픈 관련 오픈 검수 완료
+/ 데이터 이관 정상 및 기능상 이슈없음 확인
+${LINE}
+
+검수 중 수정이 필요한 사항이나 이슈가 있으시면, 항목별로 정리하여 회신해 주시면 확인 후 반영해드리겠습니다.
+
+※ 확정 회신을 주시면 안내드린 오픈 일정(${c.open})에 맞춰 오픈을 진행합니다.
+※ 회신이 늦어질 경우 오픈 검수 확정이 지연되어, 사이트 오픈 일정에도 영향이 있을 수 있습니다.
+
+감사합니다.
+
+${sign(c)}`
+  };
+}
+
+/* ---------- 정상 운영 확인 ---------- */
+function buildStable(c){
+  const days = parseInt($("o_sDays").value, 10) || 7;
+  const channel = v("o_sChannel") || ph("[이후 문의 채널]");
+  const opened = c.openSet ? `${c.open} 메이크샵 오픈 이후` : `메이크샵 오픈 이후`;
+  return {
+    subject:`[메이크샵] ${c.mall} 오픈 후 운영 상태 확인 요청드립니다.`,
+    body: head(c) + `${opened} 약 ${days}일이 지나, 쇼핑몰이 정상적으로 운영되고 있는지 확인 차 연락드렸습니다. :)
+
+아래 항목 중 불편하시거나 확인이 필요한 부분이 있으신지 점검 부탁드립니다.
+
+${LINE}
+[운영 점검 항목]
+① 주문 접수 및 결제(PG)가 정상적으로 이루어지고 있는지
+② 기존 회원 로그인 및 신규 회원가입에 문제가 없는지
+③ 기존 ${c.prev} 상품 판매중지 및 주도메인 정리가 완료되었는지
+④ 검색엔진(SEO) 설정을 진행하셨는지
+${LINE}
+
+[확인 회신 요청]
+  □ 정상 운영 중이며, 별도 이슈 없습니다.
+  □ 확인이 필요한 사항이 있습니다. → 내용 :
+
+정상 운영 확인 회신을 주시면 이전 지원은 마무리되며, 이후 운영 관련 문의는 ${channel}로 접수해주시면 됩니다.
+그동안 이전 진행에 협조해주셔서 진심으로 감사드립니다.
+
+${sign(c)}`
+  };
+}
+
+/* ---------- 기존 단계 메일 ---------- */
+function buildLegacy(id, c){
+  const t = legacyById[id];
+  if(!t) return {subject:"", body:"템플릿을 찾을 수 없습니다."};
+  const map = {mall:c.mall, person:c.person, pm:c.pmName + " 매니저", prev:c.prev, acct:c.acct, open:c.open, domain:c.domain, skin:c.skin};
+  const fill = s => s.replace(/\{\{(\w+)\}\}/g, (m,k) => map[k] != null ? map[k] : m);
+  ["[PC 시안 링크]","[모바일 시안 링크]"].forEach(p => { if(t.body.includes(p)) PH.add(p); });
+  return {subject: fill(t.subject), body: fill(t.body)};
+}
+
+/* ---------- 렌더 ---------- */
+let last = {subject:"", body:""};
+const esc = s => s.replace(/[&<>]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[ch]));
+function highlight(text){
+  let h = esc(text);
+  [...PH].sort((a,b) => b.length - a.length).forEach(p => { h = h.split(esc(p)).join(`<mark class="ph">${esc(p)}</mark>`); });
+  return h;
+}
+function render(){
+  const c = ctx();
+  const st = STAGES.find(s => s.id === cur);
+  let r;
+  if(cur === "intro") r = buildIntro(c);
+  else if(cur === "request") r = buildRequest(c);
+  else if(cur === "remind") r = buildRemind(c);
+  else if(cur === "opencheck") r = buildOpencheck(c);
+  else if(cur === "stable") r = buildStable(c);
+  else r = buildLegacy(cur, c);
+  last = r;
+  $("outTitle").textContent = st.name + " 미리보기";
+  $("outSubj").innerHTML = highlight(r.subject);
+  $("outBody").innerHTML = highlight(r.body);
+  const left = [...PH].filter(p => (r.subject + r.body).includes(p));
+  const s = $("phStatus");
+  if(left.length){ s.className = "status warn"; s.textContent = `채워야 할 칸 ${left.length}개 : ${left.join(", ")}`; }
+  else { s.className = "status ok"; s.textContent = "채워야 할 칸이 없습니다. 복사해서 바로 쓰셔도 돼요."; }
+}
+
+function showOpts(){
+  const st = STAGES.find(s => s.id === cur);
+  const key = st.legacy ? "legacy" : cur;
+  document.querySelectorAll("#optCard [data-for]").forEach(el => el.classList.toggle("hidden", el.dataset.for !== key));
+  const smart = radio("o_type") === "smart";
+  document.querySelectorAll("[data-general]").forEach(el => el.classList.toggle("hidden", smart));
+  $("reqEtcWrap").classList.toggle("hidden", !checked("o_req").includes("etc"));
+  $("rEtcWrap").classList.toggle("hidden", $("o_rTarget").value !== "__etc");
+  $("optSub").textContent = `${st.name} · ${st.when}`;
+}
+
+function renderChips(){
+  const grp = (title, list) => `<div class="stagegrp">${title}</div><div class="chips">${list.map(s =>
+    `<button class="chip ${s.task?"task":""} ${s.id===cur?"on":""}" data-stage="${s.id}">${s.name}</button>`).join("")}</div>`;
+  $("stageChips").innerHTML = grp("과제 대상", STAGES.filter(s => s.task)) + grp("그 외 단계 메일", STAGES.filter(s => s.legacy));
+}
+function select(id){ cur = id; renderChips(); showOpts(); render(); }
+$("stageChips").addEventListener("click", e => { const b = e.target.closest("[data-stage]"); if(b) select(b.dataset.stage); });
+
+document.querySelector("#make").addEventListener("input", () => { showOpts(); updateElapsed(); render(); });
+document.querySelector("#make").addEventListener("change", () => { showOpts(); updateElapsed(); render(); });
+
+/* ---------- 복사 ---------- */
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1600); }
+function copy(text, label){
+  const done = () => toast(`${label} 복사했어요`);
+  const fallback = () => {
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch(e) { toast("복사에 실패했어요. 직접 선택해서 복사해 주세요"); }
+    ta.remove();
+  };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch(e) { fallback(); }
+}
+$("copySubj").addEventListener("click", () => copy(last.subject, "제목을"));
+$("copyBody").addEventListener("click", () => copy(last.body, "본문을"));
+
+/* ---------- 템플릿 목록 ---------- */
+const STATUS = {new:["신규","new"], upd:["보완","upd"], old:["기존","old"]};
+$("listBody").innerHTML = STAGES.map(s => `<tr>
+  <td><span class="pill ${STATUS[s.status][1]}">${STATUS[s.status][0]}</span></td>
+  <td><button class="go" data-go="${s.id}">${s.name}</button></td>
+  <td>${s.when}</td><td>${s.branch}</td><td>${s.reply}</td></tr>`).join("");
+$("listBody").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if(b){ tab("make"); select(b.dataset.go); window.scrollTo(0,0); } });
+
+/* ---------- 탭 ---------- */
+function tab(id){
+  $("jump").classList.toggle("hidden", id !== "make");
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === id));
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => tab(b.dataset.tab)));
+
+select("intro");
+})();
+</script>
+</body>
+</html>
